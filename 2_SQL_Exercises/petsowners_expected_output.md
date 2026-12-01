@@ -69,7 +69,7 @@ FROM pets
 GROUP BY ownerid
 HAVING COUNT(*) > 1;
 (https://www.postgresqltutorial.com/postgresql-aggregate-functions/postgresql-array_agg/)
-   
+
 Expected output (one possible approach): 
 ![expected output](../assets/1.7_different_kinds_per_owner.png)
 
@@ -111,23 +111,65 @@ Expected output:
 ## Let's look at some of the procedures those pets had.
 
 1. Combine the tables with the procedure history and the procedure details. You might have to join tables based on more than one column... Hint: Consider ALL petid's
+SELECT *
+FROM procedurehistory AS ph
+LEFT JOIN proceduredetails AS pd
+  ON ph.proceduretype = pd.proceduretype
+ AND ph.proceduresubcode = pd.proceduresubcode;
 
-Expected output (one possible approach): 
+Expected output (one possible approach): #
 ![expected output](../assets/2.1_matching_tables.png)
 
 2. What pets didn't get rabies vaccination? Hint: [LEFT JOIN](https://www.postgresql.org/docs/8.3/tutorial-join.html), [ARRAY_AGG()](https://www.postgresql.org/docs/8.2/functions-aggregate.html) and [ALL()](https://www.postgresql.org/docs/9.1/functions-comparisons.html).
-   
+   SELECT ph.petid
+FROM procedurehistory AS ph
+LEFT JOIN proceduredetails AS pd
+  ON ph.proceduretype = pd.proceduretype
+ AND ph.proceduresubcode = pd.proceduresubcode
+GROUP BY ph.petid
+HAVING 'Rabies' <> ALL(ARRAY_AGG(pd.description));
 Expected output (first part): 
 ![expected output](../assets/2.2_no_rabies.png)
 
 3. What is the most prevalent type of surgery? Hint: [IS NOT NULL](https://www.postgresql.org/docs/8.3/functions-comparison.html)
 
+SELECT pd.description, COUNT(*) AS count
+FROM procedurehistory AS ph
+LEFT JOIN proceduredetails AS pd
+  ON ph.proceduretype = pd.proceduretype
+ AND ph.proceduresubcode = pd.proceduresubcode
+WHERE pd.proceduretype = 'GENERAL SURGERIES'
+  AND pd.description IS NOT NULL
+GROUP BY pd.description
+ORDER BY count DESC
+LIMIT 1;
 Expected output: 
 ![expected output](../assets/2.3_prevalent_surgery.png)
 
 4. What owner spent the most on their pet and how much was it? Hint: [SUM()](https://www.postgresql.org/docs/8.2/functions-aggregate.html)
 
+SELECT o.name AS owner_name,
+       o.ownerid,
+       SUM(pd.price) AS spending
+FROM owners AS o
+JOIN pets AS p ON p.ownerid = o.ownerid
+JOIN procedurehistory AS ph ON ph.petid = p.petid
+LEFT JOIN proceduredetails AS pd
+  ON pd.proceduretype = ph.proceduretype
+ AND pd.proceduresubcode = ph.proceduresubcode
+GROUP BY o.ownerid, o.name
+ORDER BY spending DESC
+LIMIT 1;
+
 Expected output: 
 ![expected output](../assets/2.4_most_spent.png)
 
 5. Look at the data and ask yourself what more questions one could ask!
+
+Which pet has had the most procedures?
+Which owners have the most pets?
+What is the average age of pets by kind?
+Which procedure has the highest total cost?
+Which pets have no procedure history?
+Which cities have the highest average spending per pet?
+Are rabies vaccinations equally common across cats, dogs, and parrots?
