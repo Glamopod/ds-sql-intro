@@ -562,35 +562,172 @@ In the SQL script you created for the exercises, you can write your queries, and
 
 Explore all tables in the schema **introduction** and use SQL to:
 
+```sql
+SET SCHEMA 'introduction';
+
+SELECT * FROM record;
+SELECT * FROM gender;
+SELECT * FROM age_bucket;
+```
+
 - Get all cases for women
+
+  ```sql
+  SELECT *
+  FROM record
+  WHERE id_gender = 2;
+  ```
+
 - Get all cases for men between 20 and 50
+
+  ```sql
+  SELECT *
+  FROM record
+  WHERE id_gender = 1
+    AND id_age_bucket BETWEEN 4 AND 6;
+  ```
 
 ### Exercise 2
 
 Let us now get some more information by joining tables together. Use SQL to:
 
-+ Get all cases for women (including gender names)
-+ Get all cases for women (including gender names AND age_bucket names)
-+ Get all cases for men between 20 AND 50 including gender names AND age_bucket names
+- Get all cases for women (including gender names)
+
+  ```sql
+  SELECT
+      r.record_date,
+      g.name AS gender_name,
+      r.cases
+  FROM record AS r
+  INNER JOIN gender AS g
+      ON g.id = r.id_gender
+  WHERE g.name = 'female';
+  ```
+
+- Get all cases for women (including gender names and age bucket names)
+
+  ```sql
+  SELECT
+      r.record_date,
+      g.name AS gender_name,
+      ab."range" AS age_bucket_name,
+      r.cases
+  FROM record AS r
+  INNER JOIN gender AS g
+      ON g.id = r.id_gender
+  INNER JOIN age_bucket AS ab
+      ON ab.id = r.id_age_bucket
+  WHERE g.name = 'female';
+  ```
+
+- Get all cases for men between 20 and 50, including gender names and age bucket names
+
+  ```sql
+  SELECT
+      r.record_date,
+      g.name AS gender_name,
+      ab."range" AS age_bucket_name,
+      r.cases
+  FROM record AS r
+  INNER JOIN gender AS g
+      ON g.id = r.id_gender
+  INNER JOIN age_bucket AS ab
+      ON ab.id = r.id_age_bucket
+  WHERE g.name = 'male'
+    AND r.id_age_bucket BETWEEN 4 AND 6;
+  ```
 
 ### Exercise 3
 
-- Get all cases for women ORDER them BY age_GROUPs ASCending
-- ... AND also BY date (extra)
-- Get all cases for men between 20 AND 50, ORDER them BY record_date DESCending
+- Get all cases for women, ordered by age group ascending
+- Also order them by date (extra)
+
+  ```sql
+  SELECT
+      r.record_date,
+      g.name AS gender_name,
+      ab."range" AS age_bucket_name,
+      r.cases
+  FROM record AS r
+  INNER JOIN gender AS g
+      ON g.id = r.id_gender
+  INNER JOIN age_bucket AS ab
+      ON ab.id = r.id_age_bucket
+  WHERE g.name = 'female'
+  ORDER BY r.id_age_bucket ASC, r.record_date ASC;
+  ```
+
+- Get all cases for men between 20 and 50, ordered by record date descending
+
+  ```sql
+  SELECT
+      r.record_date,
+      g.name AS gender_name,
+      ab."range" AS age_bucket_name,
+      r.cases
+  FROM record AS r
+  INNER JOIN gender AS g
+      ON g.id = r.id_gender
+  INNER JOIN age_bucket AS ab
+      ON ab.id = r.id_age_bucket
+  WHERE g.name = 'male'
+    AND r.id_age_bucket BETWEEN 4 AND 6
+  ORDER BY r.record_date DESC;
+  ```
 
 ### Exercise 4
 
 - Get average number of cases for women
+
+  ```sql
+  SELECT AVG(r.cases) AS average_cases
+  FROM record AS r
+  INNER JOIN gender AS g
+      ON g.id = r.id_gender
+  WHERE g.name = 'female';
+  ```
+
 - Get maximum number of cases for men
+
+  ```sql
+  SELECT MAX(r.cases) AS maximum_cases
+  FROM record AS r
+  INNER JOIN gender AS g
+      ON g.id = r.id_gender
+  WHERE g.name = 'male';
+  ```
 
 ### Exercise 5
 
-- Get sum of cases per gender per age GROUP
+- Get sum of cases per gender per age group
+
+  ```sql
+  SELECT
+      g.name AS gender_name,
+      ab."range" AS age_group,
+      SUM(r.cases) AS total_cases
+  FROM record AS r
+  INNER JOIN gender AS g
+      ON g.id = r.id_gender
+  INNER JOIN age_bucket AS ab
+      ON ab.id = r.id_age_bucket
+  GROUP BY g.name, ab."range"
+  ORDER BY g.name, ab."range";
+  ```
 
 ### Exercise 6
+
 - Get all the dates with more then 80,000 cases.
 
+  ```sql
+  SELECT
+      record_date,
+      SUM(cases) AS total_cases
+  FROM record
+  GROUP BY record_date
+  HAVING SUM(cases) > 80000
+  ORDER BY record_date;
+  ```
 
 ## References & Further Reading
 
